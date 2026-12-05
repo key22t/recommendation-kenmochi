@@ -1,17 +1,18 @@
+<!-- おすすめけんもち -->
+
 <!DOCTYPE html>
 <html>
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>なにみるけんもち</title>
+    <title>おすすめけんもち</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
-
 <body>
     <div class="page-title">
-        <h1 class="title">なにみるけんもち</h1>
+        <h1 class="title">おすすめけんもち</h1>
 
         <div class="title-links">
         
@@ -25,272 +26,62 @@
 
         </div>
     </div>
-    <div class="app">
-        <div class="top-ui">
-            <div class="history-import">
-                <label for="history-zip">
-                    YouTubeの再生履歴を読み込む(zipファイル)
-                </label>
-                <button id="reset-history">
-                    再生履歴をリセット
+    <main>
+        <section id="create-screen">
+            <h2>おすすめを作る</h2>
+            <div class="category-select">
+                <button id="year-category">年代</button>
+                <button id="all-category">全動画</button>
+            </div>
+
+            <div id="year-options" class="hidden"></div>
+
+            <section id="video-selection" class="hidden">
+                <h3 id="selection-title"></h3>
+                <p>
+                    おすすめしたい動画を選択してください。
+                </p>
+                <button id="preview-button-top" disabled>
+                    選択した動画を確認
                 </button>
-                <input
-                    type="file"
-                    id="history-zip"
-                    accept=".zip,application/zip"
-                >
-                <p id="history-status"></p>
-            </div>
-            <div class="search-bar">
-                <input
-                    type="text"
-                    id="search-input"
-                    autocomplete="off"
-                    placeholder="動画タイトルで検索..."
-                >
-
-                <button id="search-button">検索</button>
-
-            </div>
-            <label class="live-archive-only">
-                <input
-                    type="checkbox"
-                    id="live-archive-only"
-                >
-                配信アーカイブのみ表示
-            </label>
-            <div class="filter-row">
-                <div class="dropdown" id="sort-dropdown">
-                    <button class="filter-button">
-                        並び順
-                        <span>▼</span>
-                    </button>                
-                    <div class="dropdown-menu">
-                        <div class="dropdown-item" data-value="random">
-                            おすすめ(ランダム表示)
-                        </div>
-                        <div class="dropdown-item" data-value="new">
-                            新しい順
-                        </div>  
-                        <div class="dropdown-item" data-value="old">
-                            古い順
-                        </div>  
-                        <div class="dropdown-item" data-value="long">
-                            長い順
-                        </div>
-                        <div class="dropdown-item" data-value="short">
-                            短い順
-                        </div>
-                        <div class="dropdown-item" data-value="views">
-                            視聴回数が多い順(履歴ファイル必須！)
-                        </div>
-                    </div>
-                </div>
-                <div class="dropdown" id="genre-dropdown">
-
-                    <button class="filter-button">
-                        ジャンル
-                        <span>▼</span>
-                    </button>
-
-
-                    <div class="dropdown-menu">
-
-                        <label class="dropdown-item">
-
-                            <input 
-                            type="checkbox"
-                            value="ショート">
-
-                            ショート
-
-                        </label>                        
-
-
-                        <label class="dropdown-item">
-
-                            <input 
-                            type="checkbox"
-                            value="歌枠等">
-
-                            歌枠等
-
-                        </label>                        
-
-                        <label class="dropdown-item">
-
-                            <input 
-                            type="checkbox"
-                            value="ゲーム">
-
-                            ゲーム
-
-                        </label>
-
-
-                        <label class="dropdown-item">
-
-                            <input 
-                            type="checkbox"
-                            value="雑談">
-
-                            雑談
-
-                        </label>
-
-
-                    </div>
-
-                </div>
-
-                <div class="dropdown" id="duration-dropdown">
-
-
-                    <button class="filter-button">
-
-                    動画時間
-
-                    <span>▼</span>
-
-                    </button>
-
-
-                    <div class="dropdown-menu">
-
-
-                        <label class="dropdown-item">
-
-                        <input type="checkbox" value="under30">
-
-                        30分未満
-
-                        </label>
-
-
-                        <label class="dropdown-item">
-
-                        <input type="checkbox" value="around1">
-
-                        1時間程度
-
-                        </label>
-
-
-                        <label class="dropdown-item">
-
-                        <input type="checkbox" value="around2">
-
-                        2時間程度
-
-                        </label>
-
-
-                        <label class="dropdown-item">
-
-                        <input type="checkbox" value="around3">
-
-                        3時間程度
-
-                        </label>
-
-
-                        <label class="dropdown-item">
-
-                        <input type="checkbox" value="long">
-
-                        3時間以上(長時間)
-
-                        </label>
-
-
-                    </div>
-
-                </div>
-
-                <div class="dropdown" id="year-dropdown">
-
-                    <button class="filter-button">
-                        投稿年
-                        <span>▼</span>
-                    </button>
-
-                    <div class="dropdown-menu">
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2018" checked>
-                            2018年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2019" checked>
-                            2019年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2020" checked>
-                            2020年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2021" checked>
-                            2021年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2022" checked>
-                            2022年
-                        </label>
-                        
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2023" checked>
-                            2023年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2024" checked>
-                            2024年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2025" checked>
-                            2025年
-                        </label>
-
-                        <label class="dropdown-item">
-                            <input type="checkbox" value="2026" checked>
-                            2026年
-                        </label>
-
-                    </div>
-
-                </div>                
-
-            </div>
-        </div>
-
-        <div id="introduce">
-            <p>
-                このサイトは
-                <span class="name">
-                剣持刀也
-                </span>
-                さんの配信・動画を検索するための非公式ファンサイトです。
-            </p>
-            <p>
-                <span class="highlight">
-                「どのアーカイブを見るか悩む...」「1時間ぐらいでサクッと観られるゲームないかな？」
-                </span>
-                という時に、観たい配信を探してみてください。
-            </p>
-            <p class="notice">
-                ※ジャンル分けはタイトルをもとに行っています。正しいジャンルになっていないことがあるため、あらかじめご了承ください。
-            </p>
-        </div>
-
-        <div id="video-list"></div>
-        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-        <script src="script.js"></script>
-    </div>
+                <label>
+                    <input type="checkbox" id="exclude-shorts">
+                    ショート動画を除く
+                </label>
+                <div id="video-list"></div>
+                <p id="selection-count">
+                    選択：0本
+                </p>
+            </section>
+            <button id="preview-button-bottom" disabled>
+                選択した動画を確認
+            </button>
+        </section>
+        <section id="preview-screen" class="hidden">
+            <div id="selected-video-list"></div>
+            <button id="back-to-selection-button">
+                動画を選び直す
+            </button>
+            <button id="complete-button">
+                完成して結果を見る
+            </button>
+        </section>
+        <section id="result-screen" class="hidden">
+            <h2>おすすめ完成！</h2>
+            <div id="result"></div>
+            <button id="back-button">
+                もう一度作成する
+            </button>
+        </section>
+        <section id="shared-screen" class="hidden">
+            <h2>おすすめ動画一覧</h2>
+            <div id="shared-result"></div>
+            <button id="make-your-own-button">
+                自分も作ってみる
+            </button>
+        </section>
+    </main>
+    
+    <script src="script.js"></script>
 </body>
-
 </html>

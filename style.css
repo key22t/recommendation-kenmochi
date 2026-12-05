@@ -2,12 +2,6 @@
     box-sizing: border-box;
 }
 
-html{
-    width:100%;
-    max-width:100%;
-    overflow-x:hidden;
-}
-
 body {
     width:100%;
     font-family: Arial, sans-serif;
@@ -16,6 +10,10 @@ body {
     background-image:linear-gradient(rgba(255,255,255,0.2) 1px, transparent 1px),
     linear-gradient(90deg,rgba(255,255,255,0.2) 1px, transparent 1px);
     background-size: 40px 40px;
+}
+
+.hidden{
+    display:none;
 }
 
 .page-title{
@@ -58,356 +56,83 @@ body {
     display: block;
 }
 
-.app{
-    font-family: Arial, sans-serif;
-    margin:20px;
-}
-
-.top-ui{
-    max-width: 900px;
-    margin: 0 auto 20px auto;
-}
-
-/* ZIPファイル選択欄の標準表示を隠す */
-#history-zip {
-    display: none;
-}
-
-/* ファイル選択用ラベルをボタン風にする */
-.history-import label {
-    display: inline-block;
-    cursor: pointer;
-    padding: 8px 16px;
-    background-color: #b45050;
-    border: 1px solid #333;
-    color: white;
-    border-radius: 6px;
-    font-size: 15px;
-}
-
-.history-import label:hover {
-    background-color: #7f3232;
-}
-
-/* 再生履歴リセットボタン */
-#reset-history {
-    margin-top: 8px;
-    padding: 7px 10px;
-    background-color: silver;
-    color: #333;
-    border: 1px solid #333;
-    border-radius: 12px;
-    cursor: pointer;
-    font-size: 12px;
-}
-
-#reset-history:hover {
-    background-color: #555;
-}
-
-.search-bar{
-    display: flex;
-    width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
-    border: 1px solid #674D9E;
-    border-radius: 15px;
-    overflow: hidden;
-    background: white;
-}
-
-.search-bar input{
-    flex: 1;
-}
-
-#search-input{
-    flex: 1;
-    border: none;
-    padding: 10px 14px;
-    outline: none;
-}
-
-#search-button{
-    border: none;
-    padding: 0 25px;
-    background: #ff0000;
-    color: white;
-    cursor: pointer;
-}
-
-#search-button:hover{
-    background: #cc0000;
-}
-
-.filter-row{
-    display: flex;
-    width:100%;
+main{
     max-width:900px;
-    gap: 5px;
-    margin-top: 10px;
-    margin-bottom: -5px;
-    flex-wrap: wrap;
+    margin:40px auto;
+    padding:20px;
 }
 
-.dropdown {
-    position: relative;
-    flex: 1;
-    min-width: 0;
+h1,
+h2,
+h3{
+    margin-top:0;
 }
 
-
-.filter-button {
-
-    width: 100%;
-
-    min-height: 42px;
-
-    padding: 10px 16px;
-
-    border-radius: 20px;
-
-    border: 1px solid #ccc;
-
-    background: white;
-
-    cursor: pointer;
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: center;
-
-    transition: 0.2s;
+#year-options{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:10px;
 }
 
-
-.filter-button:hover {
-
-    transform: scale(1.03);
-
+#year-options.hidden{
+    display:none;
 }
 
-
-.dropdown-menu {
-
-    display: none;
-
-    position: absolute;
-
-    top: 110%;
-    left: 0;
-
-    width: 100%;
-
-    background: white;
-
-    border-radius: 15px;
-
-    box-shadow:
-    0 5px 15px rgba(0,0,0,0.3);
-
-    overflow: hidden;
-
-    z-index: 10;
-
-}
-
-#year-dropdown .dropdown-menu{
-    max-height: 250px;
-    overflow-y: auto;
-}
-
-#year-dropdown .dropdown-menu::-webkit-scrollbar{
-    width: 6px;
-}
-
-#year-dropdown .dropdown-menu::-webkit-scrollbar-thumb{
-    background: #999;
-    border-radius: 10px;
-}
-
-
-.dropdown.active
-.dropdown-menu {
-
-    display: block;
-
-}
-
-.dropdown-item {
-
-    position: relative;
-
-    padding: 10px 14px;
-
-    cursor: pointer;
-
-    display: flex;
-
-    gap: 8px;
-
-    align-items: center;
-
-    border-bottom: none;
-
-}
-
-.dropdown-item:hover {
-
-    background: #f5f5f5;
-
-}
-
-.dropdown-item:not(:last-child)::after {
-
-    content: "";
-
-    position: absolute;
-
-    left: 12px;
-
-    right: 12px;
-
-    bottom: 0;
-
-    border-bottom: 1px solid #333;
-
-}
-
-.dropdown-item:last-child {
-    border-bottom: none;
-}
-
-.filter{
-    flex: 1;
-    padding: 8px 12px;
-    border-radius: 20px;
-    border: 1px solid #ccc;
-    background: white;
-    box-sizing: border-box;
+.year-button{
+    padding:8px 16px;
     cursor:pointer;
-    font-size: 13px;
-    transition: 0.2s;
 }
 
-select{
-    padding: 8px 12px;
-    border-radius: 20px;
-    border: 1px solid #ccc;
-    background: white;
-    cursor:pointer;
-    font-size: 13px;
-}
-
-#sort-select:hover {
-    border-color: #999;
-    transform: scale(1.05);
-    z-index: 2;
-}
-
-#genre-select:hover {
-    border-color: #999;
-    transform: scale(1.05);
-    z-index: 2;
-}
-
-#duration-select:hover {
-    border-color: #999;
-    transform: scale(1.05);
-    z-index: 2;
-}
-
-#introduce {
-    margin: 8px 0;
-    margin-bottom: 20px;
-    padding: 15px;
-    border-radius: 15px;
-    border: 3px solid #674D9E;
-    /* box-shadow: 0 0 0 4px #6fbf90, 0 0 0 8px #c5665d; */
-    box-shadow: 5px 5px 8px rgba(0,0,0,0.2);
-    background: rgba(255,255,255,0.6);
-    color: #222;
-    font-size: 16px;
-    font-weight: bold;
-    text-align: center;
-}
-
-.name{
-    font-size:22px;
-    font-weight:bold;
-    color: #674D9E;
-}
-
-.highlight{
-    font-size:18px;
-    color: #6a5871;
-}
-
-
-.notice{
-    font-size: 11px;
-    color: #444;
-    margin-top: 15px;
-    /* text-align: left; */
-    font-weight: normal;
-}
-
-.thumbnail {
-    width: 168px;
-    height: 94px;
-    object-fit: cover;
-    border-radius: 6px;
-    flex-shrink: 0;
-}
-
-.card {
-    display: flex;
-    gap: 12px;
+.video-card {
     padding: 10px;
-    margin-bottom: 13px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
     background: white;
     cursor: pointer;
-    transition: 0.2s;
-    box-shadow:
-    0 7px 10px rgba(0,0,0,0.4);
 }
 
-.card:hover {
+.video-card:hover {
     background: #f2f2f2;
-    transform: scale(1.015);
+    opacity:0.8;
 }
 
-.card div {
-    line-height: 1.4;
+.video-card.selected{
+    outline:4px solid #6b4c75;
 }
 
-.video-title {
-
-    font-weight: bold;
-
-    font-size: 14px;
-
-    color: black;
-
+.video-card img{
+    width:100%;
+    display:block;
 }
 
-.card div:not(:first-child) {
-    font-size: 12px;
-    color: #222;
+.video-info h4{
+    margin:10px 0 5px;
 }
 
-@media (max-width: 768px){
-    .app{
-        margin:0;
-        padding:10px;
-    }
-    .search-bar{
-        width: 100%;
-    }
-    .filter-row{
-        flex-direction: column;
-    }
+.video-info p{
+    margin:10px 0 5px;
+}
+
+#selection-count{
+    font-weight:bold;
+}
+
+button:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+}
+
+#complete-button{
+    margin-top:30px;
+}
+
+.result-video{
+    margin:20px 0;
+    padding:15px;
+    background:white;
+    border-radius:8px;
+}
+
+.result-video img{
+    width:300px;
+    max-width:100%;
 }

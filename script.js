@@ -1,963 +1,770 @@
-let videos = [];
-//メンバーシップ動画
-let membershipVideos = [];
+//Cloudeflare WorkerのURL
+const API_BASE_URL="https://recommendation-api.teratera09-0827.workers.dev"
 
-//動画IDごとの視聴回数
-let viewCounts = {};
+let videos=[];
 
-// 視聴回数を保存する
-function saveViewCounts() {
+let selectedCategory="";
+let selectedVideos=[];
+let selectedYear="";
 
-    // 視聴回数を保存
-    localStorage.setItem(
-        "viewCounts",
-        JSON.stringify(viewCounts)
-    );
+let yearSelections={};
+let recommendationComments={};
 
-    // 取得日時を保存
-    const now = new Date();
+let maxSelectedVideos=2;
 
-    localStorage.setItem(
-        "viewCountsUpdatedAt",
-        now.toISOString()
-    );
-
-}
-
-// 保存した視聴回数を復元する
-function loadSavedViewCounts() {
-
-    const savedCounts =
-        localStorage.getItem("viewCounts");
-
-    if (!savedCounts) {
-        return;
+//カテゴリ設定
+const categories={
+    year:{
+        name:"年代",
+        required:true,
+        options:["2018","2019","2020","2021","2022","2023","2024","2025","2026"]
     }
-
-    viewCounts = JSON.parse(savedCounts);
-
-    // 通常動画に視聴回数を割り当てる
-    videos.forEach(video => {
-        video.viewCount =
-            viewCounts[video.videoId] || 0;
-    });
-
-    // メンバーシップ動画に視聴回数を割り当てる
-    membershipVideos.forEach(video => {
-        video.viewCount =
-            viewCounts[video.videoId] || 0;
-    });
-
-    // メンバーシップ動画の表示条件を復元する
-    showMembershipVideos =
-        membershipVideos.some(video => {
-            return (viewCounts[video.videoId] || 0) > 0;
-        });
-
-}
-
-// 再生履歴の取得日時を表示する
-function displayHistoryStatus() {
-
-    const status =
-        document.getElementById("history-status");
-
-    const savedDate =
-        localStorage.getItem("viewCountsUpdatedAt");
-
-    if (!savedDate) {
-
-        status.textContent = "";
-
-        return;
-
-    }
-
-    const date = new Date(savedDate);
-
-    const formattedDate =
-        date.getFullYear() + "/" +
-        String(date.getMonth() + 1).padStart(2, "0") + "/" +
-        String(date.getDate()).padStart(2, "0") + " " +
-        String(date.getHours()).padStart(2, "0") + ":" +
-        String(date.getMinutes()).padStart(2, "0");
-
-    status.textContent =
-        `再生履歴読み込み済み（取得日時：${formattedDate}）`;
-
-}
-
-//メンバーシップ動画を表示するか
-let showMembershipVideos = false;
-
-//配信アーカイブだけを表示するかどうか
-let liveArchiveOnly=false;
-
-let currentSearch = "";
-let currentSort = "random";
-let currentGenres = [];
-let currentDurations = [];
-let currentYears = [];
-
-const durationLabels = {
-
-    under30: "30分未満",
-    around1: "1時間程度",
-    around2: "2時間程度",
-    around3: "3時間程度",
-    long: "3時間以上"
-
 };
 
-function formatDuration(seconds) {
-
-    const hours =
-        Math.floor(seconds / 3600);
-
-    const minutes =
-        Math.floor(
-            (seconds % 3600) / 60
-        );
-
-    return `${hours}時間${minutes}分`;
+//動画データ読み込み
+async function loadVideos(){
+    const response=await fetch("videos.json");
+    videos=await response.json();
 }
 
-function displayVideos(videoData) {
+//年代ジャンルボタン
+document
+    .getElementById("year-category")
+    .addEventListener("click",()=>{
+        selectYearCategory();
+    });
 
-    const videoList =
+//全動画ジャンルボタン
+document
+    .getElementById("all-category")
+    .addEventListener("click",()=>{
+        selectAllCategory();
+    });
+
+//ショート除外ボタン
+document
+    .getElementById("exclude-shorts")
+    .addEventListener("change",()=>{
+        if(selectedCategory==="year" && selectedYear!==""){
+            showVideosByYear(selectedYear);
+        }
+        else if(selectedCategory==="all"){
+            showAllVideos();
+        }
+    });
+
+//年代カテゴリを選択
+function selectYearCategory(){
+    //現在のカテゴリの選択内容を保存
+    saveCurrentSelection();
+
+    selectedCategory="year";
+
+    const yearOptions=document.getElementById("year-options");
+    const videoSelection=document.getElementById("video-selection");
+
+    //動画一覧を閉じる
+    videoSelection.classList.add("hidden");
+
+    //既に表示されていたら閉じる
+    if(!yearOptions.classList.contains("hidden")){
+        yearOptions.classList.add("hidden");
+        return;
+    }
+
+    //年ボタンを作る
+    yearOptions.innerHTML="";
+
+    categories.year.options.forEach(year=>{
+        const button=document.createElement("button");
+
+        button.textContent=`${year}年`;
+        button.addEventListener("click",()=>{
+
+            //現在の年の選択状態を保存
+            if(selectedYear !== ""){
+                yearSelections[selectedYear]=[...selectedVideos];
+            }
+
+            selectedYear=year;
+
+            //新しく開く年の選択状態を読み込む
+            selectedVideos=yearSelections[year]
+                ?[...yearSelections[year]]
+                :[];
+            
+            showVideosByYear(year);
+        });
+
+        yearOptions.appendChild(button);
+    });
+
+    yearOptions.classList.remove("hidden")
+}
+
+//全動画からおすすめを選択
+function selectAllCategory(){
+    //現在のカテゴリの選択内容を保存
+    saveCurrentSelection();
+
+    selectedCategory="all";
+
+    //年代の選択欄を閉じる
+    document
+        .getElementById("year-options")
+        .classList.add("hidden");
+    
+    //全動画カテゴリの選択状態を読み込む
+    selectedYear="";
+    selectedVideos=yearSelections["all"]
+        ? [...yearSelections["all"]]
+        : [];
+
+    showAllVideos();
+}
+
+//現在のカテゴリの選択内容を保存
+function saveCurrentSelection(){
+    if(selectedCategory==="year" && selectedYear!==""){
+        yearSelections[selectedYear]=[...selectedVideos];
+    }
+    else if(selectedCategory==="all"){
+        yearSelections["all"]=[...selectedVideos];
+    }
+}
+
+//表示対象の動画を取得
+function getTargetVideos(){
+    //ショート動画を除くかどうか
+    const excludeShorts=
+        document.getElementById("exclude-shorts").checked;
+
+    //カテゴリに応じて動画を絞り込む
+    return videos.filter(video=>{
+        //年代カテゴリの場合、選択した年以外は除外
+        if(selectedCategory==="year"){
+            const videoYear=video.publishedAt.slice(0,4);
+
+            if(videoYear!==selectedYear){
+                return false;
+            }
+        }
+
+        //ショート動画を除外する場合
+        if(excludeShorts && video.genre==="ショート"){
+            return false;
+        }
+
+        return true;
+    });
+}
+
+//動画一覧を表示
+function renderVideoList(targetVideos){
+    const videoSelection=
+        document.getElementById("video-selection");
+    const videoList=
         document.getElementById("video-list");
 
-    videoList.innerHTML = "";
-
-    for (const video of videoData) {
-
-        const card =
-            document.createElement("div");
-
-        card.classList.add("card");
-
-        // サムネイル
-        const thumbnail = document.createElement("img");
-
-        thumbnail.src = video.thumbnail;
-        thumbnail.classList.add("thumbnail");
-
-        card.appendChild(thumbnail);
-
-        // 動画情報
-        const info =
-            document.createElement("div");
-
-        const title =
-            document.createElement("div");
-
-        title.textContent = video.title;
-        title.classList.add("video-title");
-
-        const duration =
-            document.createElement("div");
-
-        duration.textContent =
-            formatDuration(video.duration);
-
-        const date =
-            document.createElement("div");
-
-        date.textContent =
-            video.publishedAt.split(" ")[0];
-
-        // 視聴回数
-        const viewCount =
-            document.createElement("div");
-
-        viewCount.textContent =
-            `視聴回数：${(video.viewCount || 0).toLocaleString()}回`;
-
-        info.appendChild(title);
-        info.appendChild(duration);
-        info.appendChild(date);
-        info.appendChild(viewCount);
-
-        card.appendChild(info);
-
-        card.style.cursor = "pointer";
-
-        card.onmouseover = () => {
-            card.style.background = "#f5f5f5";
-        };
-
-        card.onmouseout = () => {
-            card.style.background = "white";
-        };
-
-        videoList.appendChild(card);
-
-        card.onclick = () => {
-            window.open(
-                `https://www.youtube.com/watch?v=${video.videoId}`,
-                "_blank"
-            );
-        };
-    }
-}
-
-function hideIntroduce(){
-
-    const introduce =
-        document.getElementById("introduce");
-
-    if(introduce){
-
-        introduce.style.display = "none";
-
-    }
-
-}
-
-function updateDisplay() {
-
-    console.log(currentSort);
-
-    let result =
-        [...videos];
-
-    // メンバーシップ動画の再生が確認できた場合
-    // 登録されているメンバーシップ動画をすべて追加
-    if (showMembershipVideos) {
-
-        result.push(...membershipVideos);
-
-    }
-    // 生放送アーカイブのみ表示
-    if (liveArchiveOnly) {
-
-        result =
-            result.filter(video =>
-                video.isLiveArchive === true
-            );
-
-    }
-
-    // ジャンルで絞り込み
-    if (currentGenres.length > 0) {
-
-        result =
-        result.filter(video =>
-            currentGenres.includes(video.genre)
-        );
-
-    }
-
-    // 動画の長さで絞り込み
-    if (currentDurations.length > 0) {
-
-        result =
-        result.filter(video => {
-
-            const duration =
-                video.duration;
-
-            return currentDurations.some(type => {
-
-                if (type === "under30") {
-                    return duration < 1800;
-                }
-
-                if (type === "around1") {
-                    return duration >= 1800 &&
-                        duration < 5400;
-                }
-
-                if (type === "around2") {
-                    return duration >= 5400 &&
-                        duration < 9000;
-                }
-
-                if (type === "around3") {
-                    return duration >= 9000 &&
-                        duration < 12600;
-                }
-
-                if (type === "long") {
-                    return duration >= 12600;
-                }
-
-            });
-
-        });
-
-    }
-
-    // 並び替え
-    if (currentSort === "random") {
-
-        result.sort(() => Math.random() - 0.5);
-
-    } else if (currentSort === "new") {
-
-        result.sort(
-            (a, b) =>
-                new Date(b.publishedAt) -
-                new Date(a.publishedAt)
-        );
-
-    } else if (currentSort === "old") {
-
-        result.sort(
-            (a, b) =>
-                new Date(a.publishedAt) -
-                new Date(b.publishedAt)
-        );
-
-    } else if (currentSort === "short") {
-
-        result.sort(
-            (a, b) =>
-                a.duration - b.duration
-        );
-
-    } else if (currentSort === "long") {
-
-        result.sort(
-            (a, b) =>
-                b.duration - a.duration
-        );
-
-    } else if (currentSort === "views") {
-
-        result.sort(
-            (a, b) =>
-                (b.viewCount || 0) - (a.viewCount || 0)
-        );
-
-    }
-
-    // 検索
-    if (currentSearch !== "") {
-
-        result = result.filter(video =>
-            video.title.toLowerCase().includes(
-                currentSearch.toLowerCase()
+    //以前の一覧を消す
+    videoList.innerHTML="";
+
+    //動画カードを作成
+    targetVideos.forEach(video=>{
+        const card=document.createElement("div");
+
+        card.className="video-card";
+
+        //選択済みの動画にはselectedクラスを付ける
+        if(
+            selectedVideos.some(
+                selectedVideo=>
+                    selectedVideo.videoId===video.videoId
             )
-        );
+        ){
+            card.classList.add("selected");
+        }
 
-    }
-
-    // 年代で絞り込み
-    if (currentYears.length > 0) {
-
-        result = result.filter(video => {
-
-            const year =
-                video.publishedAt.slice(0, 4);
-
-            return currentYears.includes(year);
-
-        });
-
-    }
-
-    displayVideos(result);
-}
-
-async function loadVideos() {
-
-    // 通常動画を読み込む
-    const response =
-        await fetch("videos.json");
-
-    videos =
-        await response.json();
-
-    // メンバーシップ動画を読み込む
-    const membershipResponse =
-        await fetch("membership-videos.json");
-
-    membershipVideos =
-        await membershipResponse.json();
-
-    //保存済みの視聴回数を復元
-    loadSavedViewCounts();
-    displayHistoryStatus();
-
-    currentYears =
-    Array.from(
-        document.querySelectorAll(
-            "#year-dropdown input:checked"
-        )
-    )
-    .map(x => x.value);
-
-    updateYearButton();
-
-    updateDisplay();
-}
-
-const sortDropdown =
-document.getElementById("sort-dropdown");
-
-
-const sortButton =
-sortDropdown.querySelector(".filter-button");
-
-function setupDropdown(id){
-
-    const dropdown =
-    document.getElementById(id);
-
-    const button =
-    dropdown.querySelector(".filter-button");
-
-    const menu =
-        dropdown.querySelector(".dropdown-menu");
-
-    menu.addEventListener("click", (e) => {
-
-        e.stopPropagation();
-
-    });
-
-    button.onclick = (e) => {
-
-        e.stopPropagation();
-
-
-        document
-        .querySelectorAll(".dropdown")
-        .forEach(other => {
-
-            if(other !== dropdown){
-
-                other.classList.remove("active");
-
-            }
-
-        });
-
-
-        dropdown.classList.toggle("active");
-
-    };
-}
-
-setupDropdown("sort-dropdown");
-setupDropdown("genre-dropdown");
-setupDropdown("duration-dropdown");
-setupDropdown("year-dropdown");
-
-
-sortDropdown
-.querySelectorAll(".dropdown-item")
-.forEach(item => {
-
-
-    item.onclick = () => {
-
-        hideIntroduce();
-
-        currentSort =
-        item.dataset.value;
-
-
-        sortButton.innerHTML =
-        `
-        ${item.textContent}
-        <span>▼</span>
+        //動画情報を表示
+        card.innerHTML=`
+            <img src="${video.thumbnail}" alt="${video.title}">
+            <div class="video-info">
+                <h4>${video.title}</h4>
+                <p>${video.publishedAt.slice(0,10)}</p>
+            </div>
         `;
 
+        //クリックで動画を選択・解除
+        card.addEventListener("click",()=>{
+            toggleVideoSelection(video,card);
+        });
 
-        sortDropdown.classList.remove("active");
-
-
-        updateDisplay();
-
-    };
-
-});
-
-function updateGenreButton() {
-
-    const button =
-        document.querySelector(
-            "#genre-dropdown .filter-button"
-        );
-
-    if (currentGenres.length === 0) {
-
-        button.innerHTML =
-            "ジャンル <span>▼</span>";
-
-    } else if (currentGenres.length <= 2) {
-
-        button.innerHTML =
-            currentGenres.join(" / ")
-            + " <span>▼</span>";
-
-    } else {
-
-        button.innerHTML =
-            `${currentGenres.length}件選択 <span>▼</span>`;
-    }
-}
-
-function updateDurationButton() {
-
-    const button =
-        document.querySelector(
-            "#duration-dropdown .filter-button"
-        );
-
-    if (currentDurations.length === 0) {
-
-        button.innerHTML =
-            "動画時間 <span>▼</span>";
-
-    } else if (currentDurations.length <= 2) {
-
-        button.innerHTML =
-            currentDurations
-                .map(x => durationLabels[x])
-                .join(" / ")
-            + " <span>▼</span>";
-
-    } else {
-
-        button.innerHTML =
-            `${currentDurations.length}件選択 <span>▼</span>`;
-    }
-}
-
-function updateYearButton() {
-
-    const button =
-        document.querySelector(
-            "#year-dropdown .filter-button"
-        );
-
-    if(currentYears.length === 9){
-
-        button.innerHTML =
-        "投稿年（全期間） <span>▼</span>";
-
-    }
-    else if (currentYears.length === 0) {
-
-        button.innerHTML =
-            "投稿年 <span>▼</span>";
-
-    } else if (currentYears.length <= 2) {
-
-        button.innerHTML =
-            [...currentYears]
-            .sort((a,b)=>Number(a)-Number(b))
-            .join(" / ")
-            + " <span>▼</span>";
-
-    } else {
-
-        button.innerHTML =
-            `${currentYears.length}件選択 <span>▼</span>`;
-    }
-}
-
-document
-.querySelectorAll("#genre-dropdown input")
-.forEach(box=>{
-
-
-box.onchange = ()=>{
-
-    hideIntroduce();
-
-    currentGenres =
-    Array.from(
-        document.querySelectorAll(
-            "#genre-dropdown input:checked"
-        )
-    )
-    .map(x=>x.value);
-
-    updateGenreButton();
-
-    updateDisplay();
-
-};
-
-
-});
-document
-.querySelectorAll("#duration-dropdown input")
-.forEach(box=>{
-
-
-box.onchange = ()=>{
-
-    hideIntroduce();
-
-    currentDurations =
-    Array.from(
-        document.querySelectorAll(
-            "#duration-dropdown input:checked"
-        )
-    )
-    .map(x=>x.value);
-
-    updateDurationButton();
-
-    updateDisplay();
-
-};
-
-
-document
-.querySelectorAll("#year-dropdown input")
-.forEach(box=>{
-
-    box.onchange = ()=>{
-
-        hideIntroduce();
-
-        currentYears =
-        Array.from(
-            document.querySelectorAll(
-                "#year-dropdown input:checked"
-            )
-        )
-        .map(x=>x.value);
-
-        updateYearButton();
-
-        updateDisplay();
-
-    };
-
-});
-
-});
-
-window.addEventListener("load", () => {
-
-    document
-    .querySelectorAll(
-        "#genre-dropdown input, #duration-dropdown input"
-    )
-    .forEach(box => {
-
-        box.checked = false;
-
+        videoList.appendChild(card);
     });
 
-});
+    //動画選択欄を表示
+    videoSelection.classList.remove("hidden");
 
-loadVideos();
+    //選択数を更新
+    updateSelectionCount();
+}
 
-document
-.getElementById("search-button")
-.addEventListener("click", function () {
+//全動画を表示
+function showAllVideos(){
+    const selectionTitle=
+        document.getElementById("selection-title");
 
-    hideIntroduce();
+    selectionTitle.textContent="全動画からおすすめを選択";
 
-    currentSearch =
-        document.getElementById("search-input").value;
+    const targetVideos=getTargetVideos();
 
-    updateDisplay();
-});
-document
-    .getElementById("search-input")
-    .addEventListener("keydown", function (e) {
+    renderVideoList(targetVideos);
+}
 
-        if (e.key === "Enter") {
+//指定した年代の動画を表示
+function showVideosByYear(year){
+    const selectionTitle=
+        document.getElementById("selection-title");
 
-            hideIntroduce();
+    selectionTitle.textContent=`${year}年のおすすめ動画`;
 
-            currentSearch = this.value;
-            updateDisplay();
+    const targetVideos=getTargetVideos();
 
-        }
-    });
-document.addEventListener("click", () => {
+    renderVideoList(targetVideos);
+}
 
-    document
-        .querySelectorAll(".dropdown")
-        .forEach(dropdown => {
-
-            dropdown.classList.remove("active");
-
-        });
-
-});
-
-// ZIPファイルの読み込み
-document
-.getElementById("history-zip")
-.addEventListener("change", async function () {
-
-    const file = this.files[0];
-
-    const status =
-        document.getElementById("history-status");
-
-    const importLabel =
-        document.querySelector(
-            'label[for="history-zip"]'
-        );
-
-    if (!file) {
-        return;
-    }
-
-    // 読み込み中の表示に変更
-    importLabel.textContent = "読み込み中...";
-    importLabel.style.pointerEvents = "none";
-    importLabel.style.opacity = "0.6";
-
-    status.textContent =
-        "ZIPファイルを展開しています...";
-
-    try {
-
-        // ZIPファイルを展開
-        const zip = await JSZip.loadAsync(file);
-
-        // マイアクティビティのJSONを探す
-        const jsonFiles =
-            Object.keys(zip.files).filter(path => {
-
-                if (zip.files[path].dir) {
-                    return false;
-                }
-
-                const filename =
-                    path.split("/").pop().toLowerCase();
-
-                return (
-                    filename === "マイアクティビティ.json" ||
-                    filename === "my activity.json"
-                );
-
-            });
-
-        if (jsonFiles.length === 0) {
-
-            throw new Error(
-                "マイアクティビティのJSONが見つかりませんでした。"
-            );
-
-        }
-
-        // YouTubeフォルダ内のファイルを優先
-        const jsonPath =
-            jsonFiles.find(path =>
-                path.toLowerCase().includes("youtube")
-            ) || jsonFiles[0];
-
-        status.textContent =
-            "再生履歴を解析しています...";
-
-        // JSONファイルを読み込む
-        const jsonText =
-            await zip.file(jsonPath).async("string");
-
-        const activityData =
-            JSON.parse(jsonText);
-
-        if (!Array.isArray(activityData)) {
-
-            throw new Error(
-                "JSONの形式が想定と異なります。"
-            );
-
-        }
-
-        // YouTubeの再生履歴だけを抽出
-        const watchHistory =
-            activityData.filter(activity => {
-
-                return (
-                    Array.isArray(activity.activityControls) &&
-                    activity.activityControls.includes(
-                        "YouTube の再生履歴"
-                    )
-                );
-
-            });
-
-        // 新しい集計結果を一時保存する
-        const newViewCounts = {};
-
-        // アプリに登録されている動画IDだけを集計対象にする
-        const targetVideoIds = new Set([
-            ...videos.map(video => video.videoId),
-            ...membershipVideos.map(video => video.videoId)
-        ]);
-
-        let matchedCount = 0;
-
-        // 再生履歴を確認
-        for (const activity of watchHistory) {
-
-            if (!activity.titleUrl) continue;
-
-            try {
-
-                const url = new URL(activity.titleUrl);
-
-                let videoId = url.searchParams.get("v");
-
-                if (!videoId && url.hostname === "youtu.be") {
-                    videoId = url.pathname.slice(1);
-                }
-
-                if (!videoId) {
-                    const match = url.pathname.match(
-                        /^\/(?:shorts|embed)\/([A-Za-z0-9_-]{11})/
-                    );
-
-                    if (match) {
-                        videoId = match[1];
-                    }
-                }
-
-                // 動画IDが取得できなければ無視
-                if (!videoId) continue;
-
-                // 対象チャンネルの動画でなければ無視
-                if (!targetVideoIds.has(videoId)) continue;
-
-                // 新しい集計結果に加算
-                newViewCounts[videoId] =
-                    (newViewCounts[videoId] || 0) + 1;
-
-                matchedCount++;
-
-            } catch (error) {
-                continue;
-            }
-        }
-
-        // ここまで正常に処理できた場合のみ既存データを更新
-        viewCounts = newViewCounts;
-
-        // 通常動画に視聴回数を割り当てる
-        videos.forEach(video => {
-            video.viewCount =
-                viewCounts[video.videoId] || 0;
-        });
-
-        // メンバーシップ動画にも視聴回数を割り当てる
-        membershipVideos.forEach(video => {
-            video.viewCount =
-                viewCounts[video.videoId] || 0;
-        });
-
-        // メンバーシップ動画の再生が1件でもあるか確認
-        showMembershipVideos =
-            membershipVideos.some(video => {
-                return (
-                    (viewCounts[video.videoId] || 0) > 0
-                );
-            });
-
-        // 視聴回数をブラウザに保存
-        saveViewCounts();
-
-        // 動画一覧を更新
-        updateDisplay();
-
-        // 集計された動画の種類数
-        const uniqueVideoCount =
-            Object.keys(viewCounts).length;
-
-        // 集計完了メッセージ
-        const completionMessage =
-            `集計完了：対象動画の再生 ${matchedCount.toLocaleString()}回、` +
-            `${uniqueVideoCount.toLocaleString()}種類の動画を確認しました。`;
-
-        // コンソールに結果を表示
-        console.log("読み込んだJSON:", jsonPath);
-        console.log("JSON全体の件数:", activityData.length);
-        console.log("YouTube再生履歴の件数:", watchHistory.length);
-        console.log("対象動画数:", targetVideoIds.size);
-        console.log(completionMessage);
-        console.log(
-            "視聴回数の集計結果:",
-            Object.entries(viewCounts).slice(0, 10)
-        );
-
-        // 取得日時を含む状態表示に更新
-        displayHistoryStatus();
-
-    } catch (error) {
-
-        console.error(error);
-
-        status.textContent =
-            "読み込みに失敗しました。以前の保存データは維持されています。";
-
-    } finally {
-
-        // ボタンを元に戻す
-        importLabel.textContent =
-            "YouTubeの再生履歴を読み込む（ZIP）";
-
-        importLabel.style.pointerEvents = "auto";
-        importLabel.style.opacity = "1";
-
-        // 同じZIPを再選択できるようにする
-        document.getElementById("history-zip").value = "";
-
-    }
-
-});
-
-// 生放送アーカイブのみ表示する設定
-document
-.getElementById("live-archive-only")
-.addEventListener("change", function () {
-
-    liveArchiveOnly = this.checked;
-
-    updateDisplay();
-
-});
-
-// 再生履歴のリセット
-document
-.getElementById("reset-history")
-.addEventListener("click", function () {
-
-    const confirmed = confirm(
-        "保存されている再生履歴をリセットしますか？\n" +
-        "視聴回数と取得日時が削除されます。"
+//動画を選択/選択解除
+function toggleVideoSelection(video,card){
+    const index=
+    selectedVideos.findIndex(
+        selectedVideo=>selectedVideo.videoId==video.videoId
     );
 
-    if (!confirmed) {
+    //既に選択されている場合
+    if(index !== -1){
+        selectedVideos.splice(index,1);
+        delete recommendationComments[video.videoId];
+        card.classList.remove("selected");
+    }
+    //まだ選択されていない場合
+    else{
+        if(selectedVideos.length>=maxSelectedVideos){
+            return;
+        }
+
+        selectedVideos.push(video);
+
+        if(!recommendationComments[video.videoId]){
+            recommendationComments[video.videoId]="";
+        }
+
+        card.classList.add("selected");
+    }
+
+    updateSelectionCount();
+}
+
+//選択数を更新
+function updateSelectionCount(){
+    const count=document.getElementById("selection-count");
+    count.textContent=`選択:${selectedVideos.length}/${maxSelectedVideos}本`;
+    const previewButtonTop=document.getElementById("preview-button-top");
+    const previewButtonBottom=document.getElementById("preview-button-bottom");
+    previewButtonTop.disabled=selectedVideos.length===0;
+    previewButtonBottom.disabled=selectedVideos.length===0;
+}
+
+//選択した動画のプレビューを表示
+function showPreview(){
+    //現在のカテゴリの選択内容を保存
+    saveCurrentSelection();
+
+    const videoSelection=document.getElementById("video-selection");
+    const previewScreen=document.getElementById("preview-screen");
+    const selectedVideoList=document.getElementById("selected-video-list");
+
+    selectedVideoList.innerHTML="";
+
+    //カテゴリごとに表示する動画をまとめる
+    const selectionEntries=Object.entries(yearSelections)
+        .filter(([key,yearVideos])=>{
+            return Array.isArray(yearVideos) && yearVideos.length>0;
+        })
+        .sort(([keyA],[keyB])=>{
+            //全動画カテゴリは先頭に表示
+            if(keyA==="all") return -1;
+            if(keyB==="all") return 1;
+
+            return Number(keyA)-Number(keyB);
+        });
+
+    selectionEntries.forEach(([key,yearVideos])=>{
+        //カテゴリの見出し
+        const yearTitle=document.createElement("h3");
+
+        yearTitle.textContent=
+            key==="all" ? "全動画" : `${key}年`;
+
+        selectedVideoList.appendChild(yearTitle);
+
+        //選択した動画を表示
+        yearVideos.forEach(video=>{
+            const card=document.createElement("div");
+            card.className="preview-video";
+
+            card.innerHTML=`
+                <img src="${video.thumbnail}" alt="${video.title}">
+                <div class="preview-video-info">
+                    <h4>${video.title}</h4>
+                    <p>${video.publishedAt.slice(0,10)}</p>
+                    <label>おすすめポイント</label>
+                    <textarea
+                        class="recommendation-comment"
+                        data-video-id="${video.videoId}"
+                        placeholder="この動画のおすすめポイントがあれば書いてください"
+                    >${recommendationComments[video.videoId]||""}</textarea>
+                </div>
+            `;
+
+            selectedVideoList.appendChild(card);
+
+            const commentInput=card.querySelector(".recommendation-comment");
+
+            commentInput.addEventListener("input",()=>{
+                recommendationComments[video.videoId]=commentInput.value;
+            });
+        });
+    });
+
+    //作成画面を非表示にする
+    document.getElementById("create-screen").classList.add("hidden");
+    //プレビュー画面を表示
+    previewScreen.classList.remove("hidden");
+}
+
+//選択画面に戻るボタン
+document
+    .getElementById("back-to-selection-button")
+    .addEventListener("click",()=>{
+        //プレビュー画面を非表示にする
+        document
+            .getElementById("preview-screen")
+            .classList.add("hidden");
+        //作成画面を表示する
+        document
+            .getElementById("create-screen")
+            .classList.remove("hidden");
+    })
+
+//選択した動画を確認
+document
+    .getElementById("preview-button-top")
+    .addEventListener("click", ()=>{
+        showPreview();
+    });
+
+document
+    .getElementById("preview-button-bottom")
+    .addEventListener("click", ()=>{
+        showPreview();
+    });
+
+//完成画面
+function showResult(){
+    //現在のカテゴリの選択内容を保存
+    saveCurrentSelection();
+    
+    const createScreen=document.getElementById("create-screen");
+    const previewScreen=document.getElementById("preview-screen");
+    const resultScreen=document.getElementById("result-screen");
+    const result=document.getElementById("result");
+    
+    result.innerHTML="";
+
+    //タイトル
+    const title=document.createElement("h3");
+    title.textContent="おすすめけんもち";
+
+    result.appendChild(title);
+
+    //SNS共有ボタン
+    const shareButton=document.createElement("button");
+
+    shareButton.id="share-button";
+    shareButton.textContent="SNSで共有する";
+
+    //ボタンを結果画面の先頭に追加
+    result.appendChild(shareButton);
+
+    //ボタンのイベント
+    shareButton.addEventListener("click",()=>{
+        shareRecommendation();
+    });
+
+    //カテゴリごとに表示する動画をまとめる
+    const selectionEntries=Object.entries(yearSelections)
+        .filter(([key,yearVideos])=>{
+            return Array.isArray(yearVideos) && yearVideos.length>0;
+        })
+        .sort(([keyA],[keyB])=>{
+            //全動画カテゴリは先頭に表示
+            if(keyA==="all") return -1;
+            if(keyB==="all") return 1;
+
+            return Number(keyA)-Number(keyB);
+        });
+    selectionEntries.forEach(([key,yearVideos])=>{
+        const yearSection=document.createElement("section");
+
+        //カテゴリの見出し
+        const yearTitle=document.createElement("h4");
+
+        yearTitle.textContent=
+            key==="all" ? "全動画" : `${key}年`;
+
+        yearSection.appendChild(yearTitle);
+
+        //選択した動画を表示
+        yearVideos.forEach(video=>{
+            const item=document.createElement("div");
+
+            item.className="result-video";
+
+            const comment=recommendationComments[video.videoId]||"";
+
+            item.innerHTML=`
+                <img src="${video.thumbnail}" alt="${video.title}">
+                <h4>${video.title}</h4>
+                ${comment ? `<p>${comment}</p>`:""}
+            `;
+
+            //動画クリック時の処理
+            item.addEventListener("click",()=>{
+                playVideo(video.videoId);
+            });
+            
+            yearSection.appendChild(item);
+        });
+
+        result.appendChild(yearSection);
+    
+    });
+
+    createScreen.classList.add("hidden");
+    previewScreen.classList.add("hidden");
+    resultScreen.classList.remove("hidden");
+}
+
+//新しいおすすめを作成
+function startNewReccomendation(){
+    //選択内容とコメントをリセット
+    yearSelections={};
+    selectedVideos=[];
+    selectedYear="";
+    selectedCategory="";
+    recommendationComments={};
+
+    //年代選択欄を閉じる
+    document
+        .getElementById("year-options")
+        .classList.add("hidden");
+
+    //動画選択画面を隠す
+    document
+        .getElementById("video-selection")
+        .classList.add("hidden");
+
+    //プレビュー画面を隠す
+    document
+        .getElementById("preview-screen")
+        .classList.add("hidden");
+
+    //完成画面を隠す
+    document
+        .getElementById("result-screen")
+        .classList.add("hidden");
+
+    //共有画面を隠す
+    document
+        .getElementById("shared-screen")
+        .classList.add("hidden");
+        
+    //選択肢をリセット
+    document
+        .getElementById("selection-count")
+        .textContent=`選択：0/${maxSelectedVideos}本`;
+    
+    //プレビューボタンを無効化
+    document
+        .getElementById("preview-button-top")
+        .disabled=true;
+    
+    document
+        .getElementById("preview-button-bottom")
+        .disabled=true;
+    
+    //ショート除外のチェックを解除
+    document
+        .getElementById("exclude-shorts")
+        .checked=false;
+    
+    //作成画面を表示
+    document
+        .getElementById("create-screen")
+        .classList.remove("hidden");
+
+}
+
+//動画を再生する
+function playVideo(videoId){
+    window.open(`https://www.youtube.com/watch?v=${videoId}`,"_blank");
+}
+
+//共有画面
+function showSharedResult(sharedData){
+    const sharedScreen=document.getElementById("shared-screen");
+    const sharedResult=document.getElementById("shared-result");
+
+    sharedResult.innerHTML="";
+
+    //カテゴリごとに表示する動画をまとめる
+    const selectionEntries=Object.entries(sharedData)
+        .filter(([key,yearVideos])=>{
+            return Array.isArray(yearVideos) && yearVideos.length>0;
+        })
+        .sort(([keyA],[keyB])=>{
+            //全動画カテゴリは先頭に表示
+            if(keyA==="all") return -1;
+            if(keyB==="all") return 1;
+
+            return Number(keyA)-Number(keyB);
+        });
+        
+    selectionEntries.forEach(([key,yearVideos])=>{
+        const yearSection=document.createElement("section");
+
+        //カテゴリの見出し
+        const yearTitle=document.createElement("h3");
+        yearTitle.textContent=
+            key==="all" ? "全動画" : `${key}年`;
+
+        yearSection.appendChild(yearTitle);
+
+        yearVideos.forEach(sharedVideo=>{
+            const video=videos.find(
+                item=>item.videoId===sharedVideo.videoId
+            );
+
+            //動画情報が見つからない場合は表示しない
+            if(!video){
+                return;
+            }
+
+            const item=document.createElement("div");
+            item.className="result-video";
+
+            const title=document.createElement("h4");
+            title.textContent=video.title;
+
+            const thumbnail=document.createElement("img");
+            thumbnail.src=video.thumbnail;
+            thumbnail.alt=video.title;
+
+            item.appendChild(thumbnail);
+            item.appendChild(title);
+
+            //オススメコメントがある場合のみ表示
+            if(sharedVideo.comment){
+                const comment=document.createElement("p");
+                comment.textContent=sharedVideo.comment;
+
+                item.appendChild(comment);
+            }
+
+            item.addEventListener("click",()=>{
+                playVideo(video.videoId);
+            });
+
+            yearSection.appendChild(item);
+
+        });
+
+        sharedResult.appendChild(yearSection);
+
+    });
+
+    //作成画面・プレビュー画面・完成画面を隠す
+    document.getElementById("create-screen").classList.add("hidden");
+    document.getElementById("preview-screen").classList.add("hidden");
+    document.getElementById("result-screen").classList.add("hidden");
+
+    //共有閲覧画面を表示
+    sharedScreen.classList.remove("hidden");
+
+}
+
+//完成ボタン
+document
+    .getElementById("complete-button")
+    .addEventListener("click",()=>{
+        showResult();
+    });
+
+//戻るボタン
+document
+    .getElementById("back-button")
+    .addEventListener("click",()=>{
+        startNewReccomendation();
+    });
+
+//共有画面から自分も作成する
+document
+    .getElementById("make-your-own-button")
+    .addEventListener("click",()=>{
+        startNewReccomendation();
+    });
+
+//おすすめデータを保存し、共有URLを作成する
+async function shareRecommendation(){
+    //選択中の年の内容を保存
+    if(selectedYear !== ""){
+        yearSelections[selectedYear]=[...selectedVideos];
+    }
+
+    //共有用データを作成
+    const sharedData={};
+
+    Object.entries(yearSelections).forEach(([year,yearVideos])=>{
+        if(yearVideos.length===0){
+            return;
+        }
+        sharedData[year]=yearVideos.map(video=>({
+            videoId: video.videoId,
+            comment: recommendationComments[video.videoId] || ""
+        }));
+    });
+    if(Object.keys(sharedData).length===0){
+        alert("共有する動画がありません。");
+        return;
+    }
+    const shareButton=document.getElementById("share-button");
+    shareButton.disabled=true;
+
+    try{
+        //Workerへ保存リクエストを送信
+        const response=await fetch(
+            `${API_BASE_URL}/api/recommendations`,
+            {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify(sharedData)
+            }
+        );
+
+        if(!response.ok){
+            throw new Error(`保存に失敗しました：${response.status}`);
+        }
+
+        const result=await response.json();
+
+        if(!result.id){
+            throw new Error("共有IDを取得できませんでした。");
+        }
+
+        //現在のページURLに共有IDを付ける
+        const shareURL=new URL(window.location.href);
+        shareURL.search="";
+        shareURL.hash="";
+        shareURL.searchParams.set("id",result.id);
+
+        //共有URLを表示
+        let shareArea=document.getElementById("share-url-area");
+
+        if(!shareArea){
+            shareArea=document.createElement("div");
+            shareArea.id="share-url-area";
+            shareButton.insertAdjacentElement("afterend",shareArea);
+        }
+
+        shareArea.replaceChildren();
+
+        const message=document.createElement("p");
+        message.textContent="共有URLを作成しました！";
+        
+        const urlInput=document.createElement("input");
+        urlInput.type="text";
+        urlInput.value=shareURL.href;
+        urlInput.readOnly=true;
+        urlInput.setAttribute("aria-label","共有URL");
+
+        const copyButton=document.createElement("button");
+        copyButton.type="button";
+        copyButton.textContent="URLをコピー";
+
+        copyButton.addEventListener("click",async()=>{
+            try{
+                await navigator.clipboard.writeText(shareURL.href);
+                copyButton.textContent="コピーしました！";
+            }catch(error){
+                urlInput.focus();
+                urlInput.select();
+                copyButton.textContent="URLを選択してコピーしてください";
+            }
+        });
+
+        const guide=document.createElement("p");
+        guide.textContent="コピーしたURLを、SNS等で共有できます。";
+
+        shareArea.append(message,urlInput,copyButton,guide);
+    }catch(error){
+        console.error("共有URLの作成に失敗しました",error);
+        alert("共有URLを作成できませんでした。\n通信環境やWorkerの設定を確認してください。");
+    }finally{
+        shareButton.disabled=false;
+    }
+}
+
+//共有URLからおすすめを読み込む
+async function loadSharedRecommendation(){
+    //URLから共有IDを取得
+    const params=new URLSearchParams(window.location.search);
+    const id=params.get("id");
+
+    //共有IDがなければ何もしない
+    if(!id){
         return;
     }
 
-    // 保存データを削除
-    localStorage.removeItem("viewCounts");
-    localStorage.removeItem("viewCountsUpdatedAt");
+    //共有IDの形式を確認
+    if(!/^[a-f0-9]{32}$/.test(id)){
+        alert("共有URLが正しくありません。");
+        return;
+    }
 
-    // 視聴回数を初期化
-    viewCounts = {};
+    try{
+        //Workerから共有データを取得
+        const response=await fetch(
+            `${API_BASE_URL}/api/recommendations/${id}`
+        );
 
-    videos.forEach(video => {
-        video.viewCount = 0;
-    });
+        if(!response.ok){
+            throw new Error("共有データを取得できませんでした。");
+        }
 
-    membershipVideos.forEach(video => {
-        video.viewCount = 0;
-    });
+        const sharedData=await response.json();
 
-    // メンバーシップ動画を非表示にする
-    showMembershipVideos = false;
+        //取得したおすすめを表示
+        showSharedResult(sharedData);
+    }catch(error){
+        console.error("共有データの読み込みに失敗しました。",error);
+        alert("おすすめを読み込めませんでした。共有URLを確認してください。");
+    }
+}
 
-    // ファイル選択欄をリセット
-    document.getElementById("history-zip").value = "";
+//初期化
+async function initializeApp(){
+    await loadVideos();
+    await loadSharedRecommendation();
+}
 
-    // 表示を更新
-    displayHistoryStatus();
-    updateDisplay();
-
-});
+initializeApp();
