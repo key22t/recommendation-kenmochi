@@ -28,34 +28,25 @@
     </div>
     <main>
         <section id="create-screen">
-            <h2>おすすめを作る</h2>
-            <div class="category-select">
-                <button id="year-category">年代</button>
-                <button id="all-category">全動画</button>
-            </div>
+            <h2>2026年のお気に入りを作る</h2>
 
-            <div id="year-options" class="hidden"></div>
-
-            <section id="video-selection" class="hidden">
-                <h3 id="selection-title"></h3>
-                <p>
-                    おすすめしたい動画を選択してください。
-                </p>
-                <button id="preview-button-top" disabled>
-                    選択した動画を確認
-                </button>
+            <section id="video-selection">
+                <h3 id="selection-title">2026年のお気に入りアーカイブ</h3>
+                <p>おすすめしたい動画を選択してください。</p>
                 <label>
                     <input type="checkbox" id="exclude-shorts">
                     ショート動画を除く
                 </label>
                 <div id="video-list"></div>
-                <p id="selection-count">
-                    選択：0本
-                </p>
+                <div id="fixed-preview-area">
+                    <p id="fixed-selection-count">
+                        選択：0本
+                    </p>
+                    <button id="fixed-preview-button" disabled>
+                        選択した動画を確認
+                    </button>
+                </div>
             </section>
-            <button id="preview-button-bottom" disabled>
-                選択した動画を確認
-            </button>
         </section>
         <section id="preview-screen" class="hidden">
             <div id="selected-video-list"></div>

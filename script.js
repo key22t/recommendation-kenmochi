@@ -10,7 +10,7 @@ let selectedYear="";
 let yearSelections={};
 let recommendationComments={};
 
-let maxSelectedVideos=2;
+let maxSelectedVideos=10;
 
 //カテゴリ設定
 const categories={
@@ -26,20 +26,6 @@ async function loadVideos(){
     const response=await fetch("videos.json");
     videos=await response.json();
 }
-
-//年代ジャンルボタン
-document
-    .getElementById("year-category")
-    .addEventListener("click",()=>{
-        selectYearCategory();
-    });
-
-//全動画ジャンルボタン
-document
-    .getElementById("all-category")
-    .addEventListener("click",()=>{
-        selectAllCategory();
-    });
 
 //ショート除外ボタン
 document
@@ -288,6 +274,7 @@ function toggleVideoSelection(video,card){
     //まだ選択されていない場合
     else{
         if(selectedVideos.length>=maxSelectedVideos){
+            alert("選択できる動画は最大10本までです。")
             return;
         }
 
@@ -305,12 +292,10 @@ function toggleVideoSelection(video,card){
 
 //選択数を更新
 function updateSelectionCount(){
-    const count=document.getElementById("selection-count");
+    const count=document.getElementById("fixed-selection-count");
     count.textContent=`選択:${selectedVideos.length}/${maxSelectedVideos}本`;
-    const previewButtonTop=document.getElementById("preview-button-top");
-    const previewButtonBottom=document.getElementById("preview-button-bottom");
-    previewButtonTop.disabled=selectedVideos.length===0;
-    previewButtonBottom.disabled=selectedVideos.length===0;
+    const previewButton=document.getElementById("fixed-preview-button");
+    previewButton.disabled=selectedVideos.length===0;
 }
 
 //選択した動画のプレビューを表示
@@ -341,8 +326,7 @@ function showPreview(){
         //カテゴリの見出し
         const yearTitle=document.createElement("h3");
 
-        yearTitle.textContent=
-            key==="all" ? "全動画" : `${key}年`;
+        yearTitle.textContent="2026年のおすすめアーカイブ";
 
         selectedVideoList.appendChild(yearTitle);
 
@@ -397,13 +381,7 @@ document
 
 //選択した動画を確認
 document
-    .getElementById("preview-button-top")
-    .addEventListener("click", ()=>{
-        showPreview();
-    });
-
-document
-    .getElementById("preview-button-bottom")
+    .getElementById("fixed-preview-button")
     .addEventListener("click", ()=>{
         showPreview();
     });
@@ -458,8 +436,7 @@ function showResult(){
         //カテゴリの見出し
         const yearTitle=document.createElement("h4");
 
-        yearTitle.textContent=
-            key==="all" ? "全動画" : `${key}年`;
+        yearTitle.textContent="2026年のおすすめアーカイブ";
 
         yearSection.appendChild(yearTitle);
 
@@ -495,23 +472,13 @@ function showResult(){
 }
 
 //新しいおすすめを作成
-function startNewReccomendation(){
+function startNewRecommendation(){
     //選択内容とコメントをリセット
     yearSelections={};
     selectedVideos=[];
-    selectedYear="";
-    selectedCategory="";
+    selectedYear="2026";
+    selectedCategory="year";
     recommendationComments={};
-
-    //年代選択欄を閉じる
-    document
-        .getElementById("year-options")
-        .classList.add("hidden");
-
-    //動画選択画面を隠す
-    document
-        .getElementById("video-selection")
-        .classList.add("hidden");
 
     //プレビュー画面を隠す
     document
@@ -528,24 +495,16 @@ function startNewReccomendation(){
         .getElementById("shared-screen")
         .classList.add("hidden");
         
-    //選択肢をリセット
-    document
-        .getElementById("selection-count")
-        .textContent=`選択：0/${maxSelectedVideos}本`;
-    
-    //プレビューボタンを無効化
-    document
-        .getElementById("preview-button-top")
-        .disabled=true;
-    
-    document
-        .getElementById("preview-button-bottom")
-        .disabled=true;
-    
     //ショート除外のチェックを解除
     document
         .getElementById("exclude-shorts")
         .checked=false;
+
+    //選択数とボタンの状態を更新
+    updateSelectionCount();
+
+    //2026年の動画一覧を再表示
+    showVideosByYear("2026");
     
     //作成画面を表示
     document
@@ -584,8 +543,7 @@ function showSharedResult(sharedData){
 
         //カテゴリの見出し
         const yearTitle=document.createElement("h3");
-        yearTitle.textContent=
-            key==="all" ? "全動画" : `${key}年`;
+        yearTitle.textContent="2026年のおすすめアーカイブ";
 
         yearSection.appendChild(yearTitle);
 
@@ -653,14 +611,14 @@ document
 document
     .getElementById("back-button")
     .addEventListener("click",()=>{
-        startNewReccomendation();
+        startNewRecommendation();
     });
 
 //共有画面から自分も作成する
 document
     .getElementById("make-your-own-button")
     .addEventListener("click",()=>{
-        startNewReccomendation();
+        startNewRecommendation();
     });
 
 //おすすめデータを保存し、共有URLを作成する
@@ -803,6 +761,15 @@ async function loadSharedRecommendation(){
 //初期化
 async function initializeApp(){
     await loadVideos();
+    
+    //2026年を選択状態にする
+    selectedCategory="year";
+    selectedYear="2026";
+
+    //2026年の動画一覧を表示
+    showVideosByYear("2026");
+
+    //共有URLからの読み込み
     await loadSharedRecommendation();
 }
 
