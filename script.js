@@ -55,6 +55,11 @@ document
 
 //年代カテゴリを選択
 function selectYearCategory(){
+    //カテゴリ切り替えの確認
+    if(!switchCategory("year")){
+        return;
+    }
+
     //現在のカテゴリの選択内容を保存
     saveCurrentSelection();
 
@@ -104,6 +109,11 @@ function selectYearCategory(){
 
 //全動画からおすすめを選択
 function selectAllCategory(){
+    //カテゴリ切り替えの確認
+    if(!switchCategory("all")){
+        return;
+    }
+
     //現在のカテゴリの選択内容を保存
     saveCurrentSelection();
 
@@ -131,6 +141,35 @@ function saveCurrentSelection(){
     else if(selectedCategory==="all"){
         yearSelections["all"]=[...selectedVideos];
     }
+}
+
+//カテゴリを変更
+function switchCategory(newCategory){
+    //同じカテゴリが選択されている場合は何もしない
+    if(selectedCategory===newCategory){
+        return true;
+    }
+    //既に別のカテゴリを選択している場合は確認する
+    if(selectedVideos.length>0||
+        Object.values(yearSelections).some(videos=>videos.length>0)){
+        const confirmed=confirm("カテゴリを変更すると、現在選択居ている動画とコメントがすべてリセットされます。\n変更してもよろしいですか？");
+        
+        //キャンセルされた場合は変更しない
+        if(!confirmed){
+            return false;
+        }
+    }
+
+    //選択内容をリセット
+    yearSelections={};
+    selectedVideos=[];
+    selectedYear="";
+    recommendationComments={};
+    //動画選択画面を閉じる
+    document.getElementById("video-selection").classList.add("hidden");
+    document.getElementById("year-options").classList.add("hidden");
+
+    return true;
 }
 
 //表示対象の動画を取得
