@@ -432,6 +432,7 @@ function showResult(){
         });
     selectionEntries.forEach(([key,yearVideos])=>{
         const yearSection=document.createElement("section");
+        yearSection.className="result-video-list";
 
         //カテゴリの見出し
         const yearTitle=document.createElement("h4");
@@ -540,6 +541,7 @@ function showSharedResult(sharedData){
         
     selectionEntries.forEach(([key,yearVideos])=>{
         const yearSection=document.createElement("section");
+        yearSection.className="result-video-list";
 
         //カテゴリの見出し
         const yearTitle=document.createElement("h3");
