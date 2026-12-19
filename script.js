@@ -9,6 +9,7 @@ let selectedYear="";
 
 let yearSelections={};
 let recommendationComments={};
+let recommendationName="";
 
 let maxSelectedVideos=10;
 
@@ -326,7 +327,41 @@ function showPreview(){
         //カテゴリの見出し
         const yearTitle=document.createElement("h3");
 
-        yearTitle.textContent="2026年のおすすめアーカイブ";
+        const nameInput=document.createElement("input");
+        nameInput.type="text";
+        nameInput.id="recommendation-name";
+        nameInput.placeholder="名前";
+
+        nameInput.setAttribute("autocomplete","off");
+        nameInput.setAttribute("name","recommendation-name");
+
+        nameInput.value=recommendationName;
+
+        nameInput.addEventListener("input",()=>{
+            recommendationName=nameInput.value;
+        });
+
+        nameInput.addEventListener("blur",()=>{
+            if(nameInput.value.trim()===""){
+                nameInput.value="名無し";
+                recommendationName="名無し";
+            }
+        });
+
+        //名前入力欄と注意書きをまとめる
+        const nameArea=document.createElement("span");
+        nameArea.className="name-area";
+
+        const nameNote=document.createElement("small");
+        nameNote.className="name-note";
+        nameNote.textContent="※入力がない場合は「名無し」と表記されます";
+
+        nameArea.append(nameInput,nameNote);
+
+        yearTitle.append(
+            nameInput,
+            document.createTextNode("の2026年おすすめアーカイブ")
+        );
 
         selectedVideoList.appendChild(yearTitle);
 
@@ -436,8 +471,7 @@ function showResult(){
 
         //カテゴリの見出し
         const yearTitle=document.createElement("h4");
-
-        yearTitle.textContent="2026年のおすすめアーカイブ";
+        yearTitle.textContent=`${recommendationName.trim() || "名無し"}の2026年おすすめアーカイブ`;
 
         yearSection.appendChild(yearTitle);
 
@@ -480,6 +514,7 @@ function startNewRecommendation(){
     selectedYear="2026";
     selectedCategory="year";
     recommendationComments={};
+    recommendationName="";
 
     //プレビュー画面を隠す
     document
@@ -545,7 +580,13 @@ function showSharedResult(sharedData){
 
         //カテゴリの見出し
         const yearTitle=document.createElement("h3");
-        yearTitle.textContent="2026年のおすすめアーカイブ";
+
+        const displayName=
+            typeof sharedData.name === "string" && sharedData.name.trim()
+                ? sharedData.name.trim()
+                : "名無し";
+
+        yearTitle.textContent=`${displayName}の2026年おすすめアーカイブ`;
 
         yearSection.appendChild(yearTitle);
 
@@ -646,6 +687,9 @@ async function shareRecommendation(){
         alert("共有する動画がありません。");
         return;
     }
+
+    sharedData.name=recommendationName.trim() || "名無し";
+
     const shareButton=document.getElementById("share-button");
     shareButton.disabled=true;
 
